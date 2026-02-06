@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🧠 Pensamentos Anônimos</title>
+
+<style>
+body{
+  margin:0;
+  font-family:Arial, sans-serif;
+  background:#f2f2f2;
+  display:flex;
+  justify-content:center;
+  padding:20px;
+}
+.app{max-width:500px;width:100%}
+h1{text-align:center}
+input,textarea,button{
+  width:100%;
+  padding:12px;
+  margin-top:6px;
+  border-radius:10px;
+  border:1px solid #ccc;
+  font-size:15px;
+}
+button{
+  border:none;
+  background:#111;
+  color:#fff;
+  cursor:pointer;
+}
+.hidden{display:none}
+.card{
+  background:#fff;
+  padding:14px;
+  border-radius:12px;
+  margin-top:12px;
+  box-shadow:0 2px 6px rgba(0,0,0,.1)
+}
+.meta{font-size:12px;color:#777}
+.like{cursor:pointer;margin-top:6px}
+.admin{background:#e63946}
+</style>
+</head>
+
+<body>
+<div class="app">
+<h1>🧠 Pensamentos Anônimos</h1>
+
+<div style="text-align:center">🪙 Moedas: <b id="moedasUI">0</b></div>
+
+<input id="nick" placeholder="Escolha um apelido">
+<button id="entrarBtn">🚀 Entrar</button>
+
+<textarea id="texto" class="hidden" rows="3" maxlength="140" placeholder="Escreva um pensamento..."></textarea>
+<button id="publicarBtn" class="hidden">Publicar</button>
+
+<hr>
+
+<input id="adminKey" placeholder="Chave de admin">
+<button onclick="ativarAdmin()">🔐 Ativar admin</button>
+<div id="adminStatus"></div>
+
+<div id="lista"></div>
+</div>
+
+<script>
+const ADMIN_KEY = 'admin123';
+const PALAVRAS_PROIBIDAS = ['odio','matar','violencia','racismo'];
+
+let pensamentos = JSON.parse(localStorage.getItem('pensamentos')||'[]');
+let moedas = Number(localStorage.getItem('moedas')||0);
+let isAdmin = false;
+
+const nickInput = document.getElementById('nick');
+const entrarBtn = document.getElementById('entrarBtn');
+const texto = document.getElementById('texto');
+const publicarBtn = document.getElementById('publicarBtn');
+const lista = document.getElementById('lista');
+
+function salvar(){
+  localStorage.setItem('pensamentos',JSON.stringify(pensamentos));
+  localStorage.setItem('moedas',moedas);
+}
+
+entrarBtn.onclick=()=>{
+  if(!nickInput.value.trim()){
+    alert('Escolha um apelido');
+    return;
+  }
+  nickInput.disabled=true;
+  entrarBtn.disabled=true;
+  texto.classList.remove('hidden');
+  publicarBtn.classList.remove('hidden');
+};
+
+publicarBtn.onclick=()=>{
+  const msg = texto.value.trim();
+  if(!msg) return;
+
+  if(PALAVRAS_PROIBIDAS.some(p=>msg.toLowerCase().includes(p))){
+    alert('⚠️ Conteúdo bloqueado');
+    return;
+  }
+
+  pensamentos.unshift({
+    nick:nickInput.value,
+    msg,
+    likes:0,
+    data:new Date().toLocaleString()
+  });
+
+  texto.value='';
+  salvar();
+  render();
+};
+
+function curtir(i){
+  pensamentos[i].likes++;
+  moedas++;
+  salvar();
+  render();
+}
+
+function ativarAdmin(){
+  if(document.getElementById('adminKey').value!==ADMIN_KEY){
+    alert('Chave incorreta');
+    return;
+  }
+  isAdmin=true;
+  document.getElementById('adminStatus').innerText='✅ Admin ativo';
+  render();
+}
+
+function excluir(i){
+  if(confirm('Excluir mensagem?')){
+    pensamentos.splice(i,1);
+    salvar();
+    render();
+  }
+}
+
+function render(){
+  document.getElementById('moedasUI').innerText=moedas;
+  lista.innerHTML='';
+  pensamentos.forEach((p,i)=>{
+    const div=document.createElement('div');
+    div.className='card';
+    div.innerHTML=`
+      <div class="meta">🎮 ${p.nick} • ${p.data}</div>
+      <div>${p.msg}</div>
+      <div class="like" onclick="curtir(${i})">❤️ ${p.likes}</div>
+      ${isAdmin?`<button class="admin" onclick="excluir(${i})">Excluir</button>`:''}
+    `;
+    lista.appendChild(div);
+  });
+}
+
+render();
+
+/* TESTES */
+console.assert(Array.isArray(pensamentos),'pensamentos OK');
+console.assert(typeof render==='function','render OK');
+</script>
+</body>
+</html>
